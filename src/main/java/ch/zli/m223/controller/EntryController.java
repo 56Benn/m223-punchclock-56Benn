@@ -1,18 +1,13 @@
 package ch.zli.m223.controller;
 
 import java.util.List;
-
 import jakarta.inject.Inject;
-import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.GET;
-import jakarta.ws.rs.POST;
-import jakarta.ws.rs.Path;
-import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
-
-import org.eclipse.microprofile.openapi.annotations.Operation;
+import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
+import ch.zli.m223.dto.EntryDTO;
 import ch.zli.m223.model.Entry;
 import ch.zli.m223.service.EntryService;
 
@@ -25,7 +20,6 @@ public class EntryController {
 
     @GET
     @Produces(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Index all Entries.", description = "Returns a list of all entries.")
     public List<Entry> index() {
         return entryService.findAll();
     }
@@ -33,9 +27,41 @@ public class EntryController {
     @POST
     @Produces(MediaType.APPLICATION_JSON)
     @Consumes(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Creates a new entry.", description = "Creates a new entry and returns the newly added entry.")
-    public Entry create(Entry entry) {
-       return entryService.createEntry(entry);
+    public Entry create(EntryDTO dto) {
+        Entry entry = toEntity(dto);
+        return entryService.createEntry(entry);
     }
 
+    @DELETE
+    @Path("/{id}")
+    public Response delete(@PathParam("id") Long id) {
+        entryService.deleteEntry(id);
+        return Response.noContent().build();
+    }
+
+    @PUT
+    @Path("/{id}")
+    @Produces(MediaType.APPLICATION_JSON)
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Entry update(@PathParam("id") Long id, EntryDTO dto) {
+        Entry entry = toEntity(dto);
+        return entryService.updateEntry(id, entry);
+    }
+
+    private Entry toEntity(EntryDTO dto) {
+
+        if (dto == null || dto.checkIn == null || dto.checkOut == null) {
+            throw new BadRequestException("Check-In and Check-Out are required.");
+        }
+
+        if (!dto.checkIn.isBefore(dto.checkOut)) {
+            throw new BadRequestException("Check-In must be before Check-Out.");
+        }
+
+        Entry entry = new Entry();
+        entry.setCheckIn(dto.checkIn);
+        entry.setCheckOut(dto.checkOut);
+
+        return entry;
+    }
 }
